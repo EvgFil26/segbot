@@ -19,6 +19,7 @@ dependencies = [
 # Ставится только в CUDA-образ (M4). В fake-режиме не нужен.
 model = [
     "torch>=2.7",
+    "torchvision>=0.22",
     "transformers>=5.0",
     "accelerate>=1.0",
 ]

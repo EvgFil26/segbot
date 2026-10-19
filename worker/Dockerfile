@@ -9,7 +9,7 @@ ENV PATH=/venv/bin:$PATH
 WORKDIR /app
 COPY pyproject.toml ./
 COPY segworker ./segworker
-RUN pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cu128 torch \
+RUN pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cu128 torch torchvision \
     && pip install --no-cache-dir ".[model]"
 RUN useradd -r -u 10001 worker && mkdir -p /models && chown worker /models
 USER worker

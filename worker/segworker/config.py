@@ -10,6 +10,10 @@ class Settings(BaseSettings):
     worker_fake: bool = Field(default=True, description="1 — синтетические маски без torch")
     hf_token: str = ""
     sam3_model_id: str = "facebook/sam3"
+    sam3_device: str = Field(default="auto", description="auto | cuda | cpu")
+    torch_threads: int = Field(
+        default=0, ge=0, description="потоки CPU для torch; 0 — по умолчанию"
+    )
 
     score_threshold: float = Field(default=0.5, gt=0, lt=1)
     mask_threshold: float = Field(default=0.5, gt=0, lt=1)

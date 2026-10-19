@@ -52,7 +52,7 @@ test-go:
 
 test-integration: ## Интеграционные тесты Go на Postgres и Redis из compose
 	TEST_POSTGRES_DSN="postgres://segbot:segbot@localhost:5432/segbot?sslmode=disable" \
-	TEST_REDIS_ADDR=localhost:6379 go test -tags=integration -race ./...
+	TEST_REDIS_ADDR=localhost:6379 go test -tags=integration -race -p 1 ./...
 
 test-py:
 	cd worker && python -m pytest -q

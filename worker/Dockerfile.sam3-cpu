@@ -1,0 +1,16 @@
+# Воркер с настоящей SAM3 на CPU (без видеокарты). Медленно, но работает.
+# Используется deploy/docker-compose.sam3-cpu.yml.
+FROM python:3.12-slim
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
+    HF_HOME=/models/hf WORKER_FAKE=0 SAM3_DEVICE=cpu
+WORKDIR /app
+COPY pyproject.toml ./
+COPY segworker ./segworker
+# CPU-сборка torch и torchvision (~200 МБ вместо ~2 ГБ CUDA-сборки), затем transformers.
+# torchvision нужен Sam3ImageProcessor.
+RUN pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch torchvision \
+    && pip install --no-cache-dir ".[model]"
+RUN useradd -r -u 10001 worker && mkdir -p /models && chown worker /models
+USER worker
+EXPOSE 50051 9100
+CMD ["python", "-m", "segworker.main"]

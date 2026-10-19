@@ -38,6 +38,36 @@ func (r *Repo) UpsertUser(ctx context.Context, u domain.User) error {
 	return nil
 }
 
+// GetUser загружает пользователя.
+func (r *Repo) GetUser(ctx context.Context, id int64) (*domain.User, error) {
+	var (
+		u                     domain.User
+		username, first, lang *string
+		mode                  string
+	)
+	err := r.db.QueryRow(ctx, `
+		SELECT id, username, first_name, language_code, mode, credits, is_blocked, created_at, updated_at
+		FROM users WHERE id = $1`, id).Scan(
+		&u.ID, &username, &first, &lang, &mode, &u.Credits, &u.IsBlocked, &u.CreatedAt, &u.UpdatedAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, domain.ErrNotFound
+	}
+	if err != nil {
+		return nil, fmt.Errorf("get user %d: %w", id, err)
+	}
+	u.Mode = domain.Mode(mode)
+	if username != nil {
+		u.Username = *username
+	}
+	if first != nil {
+		u.FirstName = *first
+	}
+	if lang != nil {
+		u.LanguageCode = *lang
+	}
+	return &u, nil
+}
+
 // CreateJob вставляет задачу в статусе queued.
 func (r *Repo) CreateJob(ctx context.Context, j domain.Job) error {
 	_, err := r.db.Exec(ctx, `
@@ -139,6 +169,16 @@ func (r *Repo) MarkFailed(ctx context.Context, id uuid.UUID, code domain.ErrorCo
 	return r.exec1(ctx, "mark failed", `
 		UPDATE jobs SET status = 'failed', error_code = $2, error_message = $3, finished_at = now()
 		WHERE id = $1 AND status IN ('queued', 'parsing', 'running')`, id, string(code), msg)
+}
+
+// MarkNotified отмечает, что результат доставлен. false — уже был отмечен раньше.
+func (r *Repo) MarkNotified(ctx context.Context, id uuid.UUID) (bool, error) {
+	tag, err := r.db.Exec(ctx, `
+		UPDATE jobs SET notified_at = now() WHERE id = $1 AND notified_at IS NULL`, id)
+	if err != nil {
+		return false, fmt.Errorf("mark notified %s: %w", id, err)
+	}
+	return tag.RowsAffected() == 1, nil
 }
 
 // CountQueuedBefore — сколько задач в очереди создано раньше этой (для «перед тобой N»).

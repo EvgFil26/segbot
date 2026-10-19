@@ -47,3 +47,13 @@ func EnsureGroup(ctx context.Context, c *redis.Client, stream, group string) err
 	}
 	return nil
 }
+
+// Enqueue кладёт задачу в segbot:jobs.
+func Enqueue(ctx context.Context, c *redis.Client, jobID string) error {
+	return c.XAdd(ctx, &redis.XAddArgs{
+		Stream: StreamJobs,
+		MaxLen: StreamMaxLen,
+		Approx: true,
+		Values: map[string]any{"job_id": jobID},
+	}).Err()
+}

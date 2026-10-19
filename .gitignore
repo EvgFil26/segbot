@@ -15,3 +15,4 @@ worker/build/
 .idea/
 .vscode/
 .DS_Store
+dump.rdb

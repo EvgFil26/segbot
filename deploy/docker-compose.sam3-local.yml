@@ -1,0 +1,18 @@
+# Override: веса SAM3 из локальной папки вместо скачивания с Hugging Face.
+# Накладывается поверх docker-compose.sam3-cpu.yml (или docker-compose.gpu.yml):
+#
+#   docker compose --env-file .env -f deploy/docker-compose.yml \
+#     -f deploy/docker-compose.sam3-cpu.yml -f deploy/docker-compose.sam3-local.yml up -d --build
+#
+# --env-file .env обязателен: без него compose не увидит SAM3_WEIGHTS_DIR.
+#
+# В .env: SAM3_WEIGHTS_DIR=<папка с config.json и model.safetensors>,
+# на Windows — с прямыми слешами, например C:/models/sam3. HF_TOKEN не нужен.
+services:
+  worker:
+    environment:
+      SAM3_MODEL_ID: /models/sam3
+      HF_HUB_OFFLINE: "1"
+      TRANSFORMERS_OFFLINE: "1"
+    volumes:
+      - ${SAM3_WEIGHTS_DIR:?set SAM3_WEIGHTS_DIR in .env}:/models/sam3:ro

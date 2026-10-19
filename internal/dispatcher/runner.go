@@ -236,10 +236,5 @@ func (p RedisPublisher) Publish(ctx context.Context, jobID uuid.UUID, typ EventT
 
 // Enqueue кладёт задачу в segbot:jobs (используют bot и segctl).
 func Enqueue(ctx context.Context, rdb *redis.Client, jobID uuid.UUID) error {
-	return rdb.XAdd(ctx, &redis.XAddArgs{
-		Stream: redisx.StreamJobs,
-		MaxLen: redisx.StreamMaxLen,
-		Approx: true,
-		Values: map[string]any{"job_id": jobID.String()},
-	}).Err()
+	return redisx.Enqueue(ctx, rdb, jobID.String())
 }

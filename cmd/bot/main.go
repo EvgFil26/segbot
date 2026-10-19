@@ -1,5 +1,4 @@
-// Сервис bot: приём фото из Telegram, диалог, квоты, отправка результатов.
-// M0: только инфраструктура. Логика Telegram — майлстоун M3.
+// Сервис bot: приём фото из Telegram, диалог, квоты, доставка результатов.
 package main
 
 import (
@@ -7,12 +6,21 @@ import (
 	"fmt"
 	"os"
 	"os/signal"
+	"strconv"
 	"syscall"
+	"time"
+
+	"github.com/prometheus/client_golang/prometheus"
 
 	"github.com/EvgFil26/segbot/internal/app"
 	"github.com/EvgFil26/segbot/internal/config"
+	"github.com/EvgFil26/segbot/internal/dialog"
+	"github.com/EvgFil26/segbot/internal/jobs"
+	"github.com/EvgFil26/segbot/internal/notifier"
 	"github.com/EvgFil26/segbot/internal/observability"
-	"github.com/EvgFil26/segbot/internal/storage/redisx"
+	"github.com/EvgFil26/segbot/internal/storage/postgres"
+	"github.com/EvgFil26/segbot/internal/telegram"
+	"github.com/EvgFil26/segbot/internal/telegram/api"
 )
 
 func main() {
@@ -38,12 +46,55 @@ func run() error {
 	}
 	defer deps.Close()
 
-	if err := redisx.EnsureGroup(ctx, deps.Redis, redisx.StreamEvents, redisx.GroupNotifiers); err != nil {
+	created := prometheus.NewCounterVec(prometheus.CounterOpts{
+		Name: "segbot_jobs_created_total", Help: "Созданные задачи по режиму",
+	}, []string{"mode"})
+	tgErrors := prometheus.NewCounterVec(prometheus.CounterOpts{
+		Name: "segbot_telegram_errors_total", Help: "Ошибки вызовов Telegram Bot API",
+	}, []string{"method", "code"})
+	prometheus.MustRegister(created, tgErrors)
+
+	tg := api.New(cfg.TelegramToken, cfg.TelegramAPIURL)
+	tg.OnError = func(method string, code int) { tgErrors.WithLabelValues(method, strconv.Itoa(code)).Inc() }
+	meCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
+	me, err := tg.GetMe(meCtx)
+	cancel()
+	if err != nil {
+		return fmt.Errorf("check telegram token: %w", err)
+	}
+
+	repo := postgres.NewRepo(deps.DB)
+	jobsSvc, err := jobs.New(repo, deps.Redis, jobs.Config{
+		FreeDailyQuota: cfg.FreeDailyQuota,
+		PromptMaxLen:   cfg.PromptMaxLen,
+		ActiveLockTTL:  cfg.JobTimeout*time.Duration(cfg.JobMaxAttempts) + 60*time.Second,
+	})
+	if err != nil {
 		return err
 	}
 
-	// TODO(M3): telego long polling, internal/telegram, internal/notifier.
-	log.Info("bot started (M0 skeleton, Telegram handlers come in M3)")
+	bot := telegram.NewBot(tg, jobsSvc, dialog.NewStore(deps.Redis, cfg.DialogTTL), repo, deps.S3,
+		telegram.Config{FreeDailyQuota: cfg.FreeDailyQuota, PromptMaxLen: cfg.PromptMaxLen, MaxConcepts: cfg.MaxConcepts},
+		log, created)
 
-	return observability.NewServer(cfg.MetricsAddr, deps.Checks(), log).Run(ctx)
+	host, _ := os.Hostname()
+	notif := notifier.New(deps.Redis, tg, repo, deps.S3, jobsSvc, telegram.Renderer{},
+		notifier.Config{Consumer: host, ChargeEmptyResults: cfg.ChargeEmptyResults}, log)
+
+	log.Info("bot started", "username", me.Username)
+
+	ctx, cancelAll := context.WithCancel(ctx)
+	defer cancelAll()
+	errs := make(chan error, 3)
+	go func() { errs <- observability.NewServer(cfg.MetricsAddr, deps.Checks(), log).Run(ctx); cancelAll() }()
+	go func() { errs <- notif.Run(ctx); cancelAll() }()
+	go func() { errs <- bot.Run(ctx); cancelAll() }()
+
+	var first error
+	for range 3 {
+		if err := <-errs; err != nil && first == nil {
+			first = err
+		}
+	}
+	return first
 }

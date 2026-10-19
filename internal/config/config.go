@@ -36,6 +36,7 @@ type Bot struct {
 
 	TelegramToken      string        `env:"TELEGRAM_BOT_TOKEN,required,notEmpty"`
 	TelegramAdminIDs   []int64       `env:"TELEGRAM_ADMIN_IDS" envSeparator:","`
+	TelegramAPIURL     string        `env:"TELEGRAM_API_URL" envDefault:"https://api.telegram.org"`
 	FreeDailyQuota     int           `env:"FREE_DAILY_QUOTA" envDefault:"10"`
 	ChargeEmptyResults bool          `env:"CHARGE_EMPTY_RESULTS" envDefault:"false"`
 	PromptMaxLen       int           `env:"PROMPT_MAX_LEN" envDefault:"200"`

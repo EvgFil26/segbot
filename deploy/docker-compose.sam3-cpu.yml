@@ -1,0 +1,28 @@
+# Override: настоящая SAM3 на CPU вместо fake-воркера.
+# docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.sam3-cpu.yml up -d --build
+#
+# Нужно: HF_TOKEN в .env и принятые условия модели facebook/sam3 на Hugging Face.
+# Первый запуск скачивает веса (~3–4 ГБ) в том hfcache; дальше берутся из кэша.
+# Docker Desktop: выдели контейнерам не меньше 8 ГБ памяти (Settings → Resources).
+services:
+  worker:
+    build: { context: ../worker, dockerfile: Dockerfile.sam3-cpu }
+    environment:
+      WORKER_FAKE: "0"
+      SAM3_DEVICE: cpu
+      MAX_IMAGE_SIDE: "1536" # меньше памяти и быстрее отрисовка; модель всё равно видит 1008 px
+    volumes:
+      - hfcache:/models/hf
+
+  # На CPU одно фото обрабатывается десятки секунд: увеличиваем таймауты.
+  dispatcher:
+    environment:
+      JOB_TIMEOUT: 600s
+      JOB_MAX_ATTEMPTS: "2"
+  bot:
+    environment:
+      JOB_TIMEOUT: 600s # от него считается блокировка «одна активная задача»
+      JOB_MAX_ATTEMPTS: "2"
+
+volumes:
+  hfcache:
