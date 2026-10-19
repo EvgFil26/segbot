@@ -1,0 +1,53 @@
+[project]
+name = "segworker"
+version = "0.1.0"
+description = "SegBot inference worker: gRPC server around SAM3"
+requires-python = ">=3.12"
+dependencies = [
+    "grpcio>=1.84",
+    "grpcio-health-checking>=1.84",
+    "protobuf>=7.35.1",
+    "pillow>=11.0",
+    "numpy>=2.0",
+    "opencv-python-headless>=4.10",
+    "boto3>=1.35",
+    "prometheus-client>=0.21",
+    "pydantic-settings>=2.6",
+]
+
+[project.optional-dependencies]
+# Ставится только в CUDA-образ (M4). В fake-режиме не нужен.
+model = [
+    "torch>=2.7",
+    "transformers>=5.0",
+    "accelerate>=1.0",
+]
+dev = [
+    "pytest>=8.3",
+    "ruff>=0.8",
+    "grpcio-tools>=1.84",
+    "moto[server]>=5.0",
+]
+
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["segworker*"]
+
+[tool.setuptools.package-data]
+segworker = ["fonts/*.ttf"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["gpu: требует GPU и настоящую модель SAM3 (M4)"]
+addopts = "-m 'not gpu'"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["segworker/gen"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]

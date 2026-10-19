@@ -1,0 +1,17 @@
+.env
+/out/
+/bin/
+*.test
+coverage.out
+
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+.venv/
+worker/build/
+
+.idea/
+.vscode/
+.DS_Store

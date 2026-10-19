@@ -1,0 +1,9 @@
+{
+  "identities": [
+    {
+      "name": "segbot",
+      "credentials": [{ "accessKey": "segbot", "secretKey": "segbot-secret" }],
+      "actions": ["Admin", "Read", "Write", "List", "Tagging"]
+    }
+  ]
+}

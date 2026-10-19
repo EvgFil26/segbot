@@ -1,0 +1,1 @@
+"""SegBot inference worker."""

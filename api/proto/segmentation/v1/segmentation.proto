@@ -1,0 +1,61 @@
+syntax = "proto3";
+
+package segmentation.v1;
+
+option go_package = "github.com/EvgFil26/segbot/gen/go/segmentation/v1;segmentationv1";
+
+// Сервис инференса. Здоровье — стандартный grpc.health.v1.Health.
+service SegmentationService {
+  // Сегментирует 1..10 изображений одним набором концептов.
+  rpc Segment(SegmentRequest) returns (SegmentResponse);
+}
+
+enum Mode {
+  MODE_UNSPECIFIED = 0;
+  MODE_GENERAL = 1; // оверлей + вырезка
+  MODE_PRODUCT = 2; // + карточка товара (этап 2)
+}
+
+message Concept {
+  string text_en = 1; // фраза для SAM3: "red car"
+  string label_ru = 2; // для пользователя: "красные машины"
+}
+
+message ProductOptions {
+  int32 canvas_width = 1; // по умолчанию 900
+  int32 canvas_height = 2; // по умолчанию 1200
+  float padding = 3; // доля стороны холста, по умолчанию 0.08
+}
+
+message SegmentRequest {
+  string job_id = 1;
+  repeated string input_keys = 2; // ключи в бакете S3_BUCKET
+  repeated Concept concepts = 3; // 1..5
+  Mode mode = 4;
+  float score_threshold = 5; // 0 → дефолт воркера 0.5
+  float mask_threshold = 6; // 0 → дефолт воркера 0.5
+  ProductOptions product = 7; // только для MODE_PRODUCT
+}
+
+message ConceptResult {
+  string text_en = 1;
+  string label_ru = 2;
+  int32 count = 3;
+  repeated float scores = 4;
+}
+
+message ImageResult {
+  string input_key = 1;
+  repeated ConceptResult concepts = 2; // в порядке запроса
+  string overlay_key = 3; // outputs/{job_id}/{i}/overlay.jpg, есть всегда
+  string cutout_key = 4; // outputs/{job_id}/{i}/cutout.png, пусто при 0 объектов
+  string product_key = 5; // outputs/{job_id}/{i}/product.jpg, только MODE_PRODUCT
+  int32 width = 6;
+  int32 height = 7;
+}
+
+message SegmentResponse {
+  repeated ImageResult images = 1; // в порядке input_keys
+  int64 inference_ms = 2;
+  string model_id = 3; // "facebook/sam3" или "fake"
+}

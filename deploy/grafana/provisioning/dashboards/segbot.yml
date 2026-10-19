@@ -1,0 +1,7 @@
+apiVersion: 1
+providers:
+  - name: segbot
+    folder: SegBot
+    type: file
+    options:
+      path: /var/lib/grafana/dashboards # JSON дашборда добавляется в M5

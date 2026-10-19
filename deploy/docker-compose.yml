@@ -1,0 +1,93 @@
+# Вся система без GPU: воркер в fake-режиме. Запуск: make up
+name: segbot
+
+x-go-env: &go-env
+  env_file: ../.env
+  restart: unless-stopped
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: segbot
+      POSTGRES_PASSWORD: segbot
+      POSTGRES_DB: segbot
+    volumes: [pgdata:/var/lib/postgresql/data]
+    ports: ["5432:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U segbot"]
+      interval: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes: [redisdata:/data]
+    ports: ["6379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      retries: 20
+
+  s3:
+    # S3-совместимое хранилище (MinIO больше не публикует образы на Docker Hub)
+    image: chrislusf/seaweedfs:latest
+    command: ["server", "-dir=/data", "-s3", "-s3.port=9000", "-s3.config=/etc/seaweedfs/s3.json"]
+    volumes:
+      - s3data:/data
+      - ./seaweedfs/s3.json:/etc/seaweedfs/s3.json:ro
+    ports: ["9000:9000"]
+
+  migrate:
+    build: { context: .., args: { TARGET: migrate } }
+    env_file: ../.env
+    command: ["up"]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  worker:
+    build: { context: ../worker, dockerfile: Dockerfile.cpu }
+    env_file: ../.env
+    environment:
+      WORKER_FAKE: "1"
+    depends_on:
+      s3: { condition: service_started }
+    restart: unless-stopped
+
+  dispatcher:
+    <<: *go-env
+    build: { context: .., args: { TARGET: dispatcher } }
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+      s3: { condition: service_started }
+      worker: { condition: service_started }
+
+  bot:
+    <<: *go-env
+    build: { context: .., args: { TARGET: bot } }
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+      s3: { condition: service_started }
+
+  prometheus:
+    image: prom/prometheus:latest
+    volumes: ["./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro"]
+    ports: ["9090:9090"]
+
+  grafana:
+    image: grafana/grafana:latest
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports: ["3000:3000"]
+    depends_on: [prometheus]
+
+volumes:
+  pgdata:
+  redisdata:
+  s3data:
