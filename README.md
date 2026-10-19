@@ -11,7 +11,7 @@ SAM3 находит все такие объекты, считает их и в�
 | --- | --- |
 | M0 Каркас | готов |
 | M1 Контракт и fake-воркер | готов |
-| M2 Dispatcher | — |
+| M2 Dispatcher | готов |
 | M3 Бот | — |
 | M4 Настоящий SAM3 | — |
 | M5 Наблюдаемость | — |
@@ -30,17 +30,27 @@ Go ведёт задачу целиком; Python-воркер — тонкий 
 
 ```bash
 cp .env.example .env          # впиши TELEGRAM_BOT_TOKEN тестового бота
-make up                       # Postgres, Redis, MinIO, миграции, fake-воркер, dispatcher, bot,
-                              # Prometheus (:9090), Grafana (:3000), консоль MinIO (:9001)
+make up                       # Postgres, Redis, S3 (SeaweedFS), миграции, fake-воркер, dispatcher, bot,
+                              # Prometheus (:9090), Grafana (:3000)
 ```
 
 Без GPU воркер работает в fake-режиме (`WORKER_FAKE=1`): рисует эллипсы вместо масок,
 весь остальной пайплайн настоящий.
 
+### Проверить пайплайн без Telegram (M2)
+
+```bash
+docker compose -f deploy/docker-compose.yml run --rm segctl \
+  -queue -image /testdata/images/street.jpg -prompt "машины, люди" -out /out
+```
+
+Создаёт задачу в БД, кладёт её в очередь, ждёт событие от dispatcher и сохраняет
+картинки в `./out`. С `PROMPT_PARSER=static` запрос делится по запятым без перевода.
+
 ### Проверить воркер напрямую
 
 ```bash
-# с хоста: в .env замени minio:9000 → localhost:9000, worker:50051 → localhost:50051
+# с хоста: в .env замени s3:9000 → localhost:9000, worker:50051 → localhost:50051
 make segctl IMG=photo.jpg CONCEPTS="car:машины,person:люди"
 # ответ воркера в JSON, картинки — в ./out
 ```

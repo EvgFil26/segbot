@@ -8,6 +8,18 @@ on:
 jobs:
   go:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: { POSTGRES_USER: segbot, POSTGRES_PASSWORD: segbot, POSTGRES_DB: segbot }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U segbot" --health-interval 3s --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+    env:
+      TEST_POSTGRES_DSN: postgres://segbot:segbot@localhost:5432/segbot?sslmode=disable
+      TEST_REDIS_ADDR: localhost:6379
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -26,7 +38,7 @@ jobs:
           push: false
       - run: go build ./...
       - run: go test ./...
-      - run: go test -tags=integration ./...
+      - run: go test -tags=integration -race ./...
 
   worker:
     runs-on: ubuntu-latest

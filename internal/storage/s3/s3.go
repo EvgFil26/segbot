@@ -66,8 +66,6 @@ func (s *Store) EnsureBucket(ctx context.Context, retentionDays int) error {
 		})
 	}
 	if err := s.c.SetBucketLifecycle(ctx, s.bucket, cfg); err != nil {
-		// Не все S3-совместимые хранилища поддерживают lifecycle (например, SeaweedFS).
-		// Это не повод не стартовать: старые файлы тогда чистятся вручную.
 		return fmt.Errorf("%w: %v", ErrLifecycleUnsupported, err)
 	}
 	return nil

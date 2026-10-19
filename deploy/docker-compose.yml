@@ -71,6 +71,19 @@ services:
       redis: { condition: service_healthy }
       s3: { condition: service_started }
 
+  # Утилита проверки без Telegram. Запуск:
+  # docker compose -f deploy/docker-compose.yml run --rm segctl -queue -image /testdata/images/street.jpg -prompt "машины, люди" -out /out
+  segctl:
+    profiles: [tools]
+    build: { context: .., args: { TARGET: segctl } }
+    env_file: ../.env
+    user: root # чтобы писать результаты в смонтированную папку на Windows
+    volumes:
+      - ../testdata:/testdata:ro
+      - ../out:/out
+    depends_on:
+      dispatcher: { condition: service_started }
+
   prometheus:
     image: prom/prometheus:latest
     volumes: ["./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro"]

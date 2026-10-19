@@ -50,8 +50,9 @@ test: test-go test-py ## Все тесты без GPU
 test-go:
 	go test ./...
 
-test-integration: ## Интеграционные тесты Go (нужен Docker)
-	go test -tags=integration ./...
+test-integration: ## Интеграционные тесты Go на Postgres и Redis из compose
+	TEST_POSTGRES_DSN="postgres://segbot:segbot@localhost:5432/segbot?sslmode=disable" \
+	TEST_REDIS_ADDR=localhost:6379 go test -tags=integration -race ./...
 
 test-py:
 	cd worker && python -m pytest -q
