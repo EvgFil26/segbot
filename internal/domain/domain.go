@@ -12,6 +12,7 @@ import (
 // queued → parsing → running → done; в failed — из любого.
 type JobStatus string
 
+// Статусы задачи.
 const (
 	JobQueued  JobStatus = "queued"
 	JobParsing JobStatus = "parsing"
@@ -45,6 +46,7 @@ func (s JobStatus) CanTransition(to JobStatus) bool {
 // Mode — режим обработки.
 type Mode string
 
+// Режимы обработки: обычный и «Товар».
 const (
 	ModeGeneral Mode = "general"
 	ModeProduct Mode = "product"
@@ -53,6 +55,7 @@ const (
 // ChargeSource — откуда списана единица квоты.
 type ChargeSource string
 
+// Источники списания: бесплатная квота и купленные кредиты.
 const (
 	ChargeFree    ChargeSource = "free"
 	ChargeCredits ChargeSource = "credits"
@@ -67,6 +70,7 @@ type Concept struct {
 // ErrorCode — машинный код ошибки задачи (колонка jobs.error_code).
 type ErrorCode string
 
+// Коды ошибок задачи.
 const (
 	ErrBadInput          ErrorCode = "bad_input"
 	ErrFileMissing       ErrorCode = "file_missing"

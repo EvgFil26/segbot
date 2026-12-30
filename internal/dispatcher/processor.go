@@ -242,7 +242,7 @@ func (p *Processor) now() time.Time {
 	return time.Now()
 }
 
-// Backoff: 2 с после первой неудачи, 8 с после второй, далее ×4; джиттер ±20%.
+// Backoff возвращает паузу перед повтором: 2 с после первой неудачи, 8 с после второй, далее ×4; джиттер ±20%.
 func Backoff(attempt int) time.Duration {
 	if attempt < 1 {
 		attempt = 1

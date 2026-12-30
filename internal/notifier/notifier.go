@@ -168,9 +168,11 @@ func (n *Notifier) Handle(ctx context.Context, id uuid.UUID, typ string) error {
 	switch typ {
 	case "running":
 		if job.StatusMessageID != 0 && !job.Status.IsFinal() {
-			n.withRetry(ctx, func() error {
+			if err := n.withRetry(ctx, func() error {
 				return n.tg.EditMessageText(ctx, job.ChatID, job.StatusMessageID, n.render.Processing())
-			})
+			}); err != nil {
+				log.Warn("update status message", "error", err)
+			}
 		}
 		return nil
 	case "done", "failed":

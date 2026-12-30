@@ -9,6 +9,8 @@ linters:
     - revive
     - unconvert
   exclusions:
+    presets:
+      - std-error-handling # defer x.Close() без проверки ошибки
     paths:
       - gen/
 formatters:

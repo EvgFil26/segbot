@@ -1,4 +1,4 @@
-// Package observability: логгер, HTTP-сервер с /healthz, /readyz и /metrics.
+// Package observability — логгер, HTTP-сервер с /healthz, /readyz и /metrics.
 package observability
 
 import (

@@ -125,13 +125,13 @@ func (r *Repo) GetJob(ctx context.Context, id uuid.UUID) (*domain.Job, error) {
 	return &j, nil
 }
 
-// StartParsing: queued → parsing.
+// StartParsing переводит задачу queued → parsing.
 func (r *Repo) StartParsing(ctx context.Context, id uuid.UUID) error {
 	return r.exec1(ctx, "start parsing", `
 		UPDATE jobs SET status = 'parsing' WHERE id = $1 AND status = 'queued'`, id)
 }
 
-// StartRunning: parsing → running, сохраняет концепты и started_at.
+// StartRunning переводит задачу parsing → running, сохраняет концепты и started_at.
 func (r *Repo) StartRunning(ctx context.Context, id uuid.UUID, concepts []domain.Concept) error {
 	raw, err := json.Marshal(concepts)
 	if err != nil {
@@ -157,7 +157,7 @@ func (r *Repo) IncAttempts(ctx context.Context, id uuid.UUID) (int, error) {
 	return n, nil
 }
 
-// MarkDone: running → done с результатом (SegmentResponse в protojson).
+// MarkDone переводит задачу running → done с результатом (SegmentResponse в protojson).
 func (r *Repo) MarkDone(ctx context.Context, id uuid.UUID, result []byte) error {
 	return r.exec1(ctx, "mark done", `
 		UPDATE jobs SET status = 'done', result = $2, finished_at = now()

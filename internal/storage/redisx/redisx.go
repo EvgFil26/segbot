@@ -18,13 +18,21 @@ const (
 	StreamMaxLen    = 10000
 )
 
-// Ключи с параметрами.
+// KeyDialog — состояние диалога пользователя.
 func KeyDialog(userID int64) string { return fmt.Sprintf("segbot:dialog:%d", userID) }
+
+// KeyActive — блокировка активной задачи пользователя.
 func KeyActive(userID int64) string { return fmt.Sprintf("segbot:active:%d", userID) }
+
+// KeyQuota — счётчик бесплатной квоты за сутки.
 func KeyQuota(userID int64, day string) string {
 	return fmt.Sprintf("segbot:quota:%d:%s", userID, day)
 }
-func KeyPrompt(sha1hex string) string     { return "segbot:prompt:" + sha1hex }
+
+// KeyPrompt — кэш разбора запроса.
+func KeyPrompt(sha1hex string) string { return "segbot:prompt:" + sha1hex }
+
+// KeyAlbum — сборка альбома по media_group_id.
 func KeyAlbum(mediaGroupID string) string { return "segbot:album:" + mediaGroupID }
 
 // Connect создаёт клиент и проверяет соединение.

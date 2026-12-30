@@ -66,7 +66,7 @@ func (s *Store) EnsureBucket(ctx context.Context, retentionDays int) error {
 		})
 	}
 	if err := s.c.SetBucketLifecycle(ctx, s.bucket, cfg); err != nil {
-		return fmt.Errorf("%w: %v", ErrLifecycleUnsupported, err)
+		return fmt.Errorf("%w: %w", ErrLifecycleUnsupported, err)
 	}
 	return nil
 }
