@@ -186,7 +186,9 @@ func setup(t *testing.T, quota int) *env {
 
 var nextMsgID int64 = 1
 
-func user(id int64) *api.User { return &api.User{ID: id, FirstName: "Test", Username: fmt.Sprintf("u%d", id)} }
+func user(id int64) *api.User {
+	return &api.User{ID: id, FirstName: "Test", Username: fmt.Sprintf("u%d", id)}
+}
 
 func (e *env) photo(uid int64, caption string) {
 	fileID := fmt.Sprintf("photo-%d-%d", uid, nextMsgID)
